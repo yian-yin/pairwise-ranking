@@ -1,0 +1,39 @@
+name: Cross-fitted combined yeast sampler audit
+
+on:
+  push:
+    branches: [yeast-combined-sampler-audit]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: python -m pip install --upgrade numpy scipy scikit-learn networkx
+      - name: Download official raw data
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p data results_combined
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 -o data/biogrid.zip 'https://downloads.thebiogrid.org/Download/BioGRID/Latest-Release/BIOGRID-ALL-LATEST.tab3.zip'
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 -o data/costanzo.zip 'https://thecellmap.org/costanzo2016/data_files/Raw%20genetic%20interaction%20datasets:%20Pair-wise%20interaction%20format.zip'
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 -o data/costanzo_profile.zip 'https://thecellmap.org/costanzo2016/data_files/Genetic%20interaction%20profile%20similarity%20matrices.zip'
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 -o data/gene2pubmed.gz 'https://ftp.ncbi.nlm.nih.gov/gene/DATA/gene2pubmed.gz'
+      - name: Run combined sampler audit
+        run: python yeast_audit/yeast_combined_sampler.py
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: yeast-combined-sampler-audit
+          path: results_combined/
+          if-no-files-found: error
+          retention-days: 7
