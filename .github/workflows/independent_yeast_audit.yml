@@ -1,0 +1,41 @@
+name: Public fast independent yeast audit
+
+on:
+  push:
+    branches: [independent-yeast-audit]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: python -m pip install --upgrade numpy scipy
+      - name: Download official raw archives
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p data results
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 \
+            -o data/biogrid.zip \
+            'https://downloads.thebiogrid.org/Download/BioGRID/Latest-Release/BIOGRID-ALL-LATEST.tab3.zip'
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 \
+            -o data/costanzo.zip \
+            'https://thecellmap.org/costanzo2016/data_files/Raw%20genetic%20interaction%20datasets:%20Pair-wise%20interaction%20format.zip'
+      - name: Run standalone audit
+        run: python yeast_audit/yeast_quick_standalone.py
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-yeast-quick-audit
+          path: results/
+          if-no-files-found: error
+          retention-days: 7
