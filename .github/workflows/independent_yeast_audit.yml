@@ -1,4 +1,4 @@
-name: Public fast independent yeast audit
+name: Targeted independent yeast audit
 
 on:
   push:
@@ -23,19 +23,19 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p data results
+          mkdir -p data results_targeted
           curl -fL --retry 5 --retry-all-errors --connect-timeout 30 \
             -o data/biogrid.zip \
             'https://downloads.thebiogrid.org/Download/BioGRID/Latest-Release/BIOGRID-ALL-LATEST.tab3.zip'
           curl -fL --retry 5 --retry-all-errors --connect-timeout 30 \
             -o data/costanzo.zip \
             'https://thecellmap.org/costanzo2016/data_files/Raw%20genetic%20interaction%20datasets:%20Pair-wise%20interaction%20format.zip'
-      - name: Run standalone audit
-        run: python yeast_audit/yeast_quick_standalone.py
+      - name: Run targeted audit
+        run: python yeast_audit/yeast_targeted_null.py
       - name: Upload results
         uses: actions/upload-artifact@v4
         with:
-          name: public-yeast-quick-audit
-          path: results/
+          name: yeast-targeted-null-audit
+          path: results_targeted/
           if-no-files-found: error
           retention-days: 7
